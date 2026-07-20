@@ -55,6 +55,8 @@ export function ContactsTable({ contacts }: ContactsTableProps) {
       columns={columns}
       data={contacts as Record<string, unknown>[]}
       onRowClick={(contact) => router.push(`/contacts/${contact.id}`)}
+      searchPlaceholder="Search contacts..."
+      searchKey="email"
     />
   );
 }

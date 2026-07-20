@@ -64,6 +64,8 @@ export function DealsTable({ deals }: DealsTableProps) {
       columns={columns}
       data={deals as Record<string, unknown>[]}
       onRowClick={(deal) => router.push(`/deals/${deal.id}`)}
+      searchPlaceholder="Search deals..."
+      searchKey="name"
     />
   );
 }

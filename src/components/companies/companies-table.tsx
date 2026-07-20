@@ -54,6 +54,8 @@ export function CompaniesTable({ companies }: CompaniesTableProps) {
       columns={columns}
       data={companies as Record<string, unknown>[]}
       onRowClick={(company) => router.push(`/companies/${company.id}`)}
+      searchPlaceholder="Search companies..."
+      searchKey="name"
     />
   );
 }

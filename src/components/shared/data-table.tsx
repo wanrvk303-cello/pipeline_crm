@@ -2,7 +2,7 @@
 
 import { useState, type ReactNode } from "react";
 import { cn } from "@/lib/utils";
-import { ChevronUp, ChevronDown } from "lucide-react";
+import { ChevronUp, ChevronDown, Search } from "lucide-react";
 
 export interface Column<T> {
   key: string;
@@ -17,6 +17,8 @@ interface DataTableProps<T> {
   data: T[];
   onRowClick?: (item: T) => void;
   emptyMessage?: string;
+  searchPlaceholder?: string;
+  searchKey?: string;
 }
 
 export function DataTable<T extends Record<string, unknown>>({
@@ -24,9 +26,12 @@ export function DataTable<T extends Record<string, unknown>>({
   data,
   onRowClick,
   emptyMessage = "No data found",
+  searchPlaceholder = "Search...",
+  searchKey,
 }: DataTableProps<T>) {
   const [sortKey, setSortKey] = useState<string | null>(null);
   const [sortDirection, setSortDirection] = useState<"asc" | "desc">("asc");
+  const [searchQuery, setSearchQuery] = useState("");
 
   const handleSort = (key: string) => {
     if (sortKey === key) {
@@ -37,7 +42,14 @@ export function DataTable<T extends Record<string, unknown>>({
     }
   };
 
-  const sortedData = [...data].sort((a, b) => {
+  // Filter data based on search query
+  const filteredData = data.filter((item) => {
+    if (!searchQuery || !searchKey) return true;
+    const searchValue = String(item[searchKey] || "").toLowerCase();
+    return searchValue.includes(searchQuery.toLowerCase());
+  });
+
+  const sortedData = [...filteredData].sort((a, b) => {
     if (!sortKey) return 0;
     const aVal = a[sortKey];
     const bVal = b[sortKey];
@@ -50,6 +62,20 @@ export function DataTable<T extends Record<string, unknown>>({
 
   return (
     <div className="overflow-hidden rounded-lg border bg-white shadow-sm">
+      {searchKey && (
+        <div className="border-b p-3">
+          <div className="relative">
+            <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-gray-400" />
+            <input
+              type="text"
+              placeholder={searchPlaceholder}
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              className="w-full rounded-md border pl-9 pr-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
+            />
+          </div>
+        </div>
+      )}
       <div className="overflow-x-auto">
         <table className="min-w-full divide-y divide-gray-200">
           <thead className="bg-gray-50">
@@ -85,7 +111,7 @@ export function DataTable<T extends Record<string, unknown>>({
                   colSpan={columns.length}
                   className="px-4 py-12 text-center text-sm text-gray-500"
                 >
-                  {emptyMessage}
+                  {searchQuery ? "No results found" : emptyMessage}
                 </td>
               </tr>
             ) : (
