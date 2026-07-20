@@ -1,3 +1,6 @@
+"use client";
+
+import { memo } from "react";
 import { cn } from "@/lib/utils";
 import { TrendingUp, TrendingDown } from "lucide-react";
 
@@ -8,7 +11,7 @@ interface MetricTileProps {
   className?: string;
 }
 
-export function MetricTile({ label, value, change, className }: MetricTileProps) {
+export const MetricTile = memo(function MetricTile({ label, value, change, className }: MetricTileProps) {
   return (
     <div className={cn("rounded-lg border bg-white p-6 shadow-sm", className)}>
       <p className="text-sm font-medium text-gray-600">{label}</p>
@@ -33,4 +36,4 @@ export function MetricTile({ label, value, change, className }: MetricTileProps)
       )}
     </div>
   );
-}
+});

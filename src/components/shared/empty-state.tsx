@@ -1,3 +1,6 @@
+"use client";
+
+import { memo } from "react";
 import { cn } from "@/lib/utils";
 import type { ReactNode } from "react";
 
@@ -9,7 +12,7 @@ interface EmptyStateProps {
   className?: string;
 }
 
-export function EmptyState({
+export const EmptyState = memo(function EmptyState({
   icon,
   title,
   description,
@@ -29,4 +32,4 @@ export function EmptyState({
       {action && <div className="mt-4">{action}</div>}
     </div>
   );
-}
+});

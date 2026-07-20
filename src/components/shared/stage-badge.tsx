@@ -1,3 +1,6 @@
+"use client";
+
+import { memo } from "react";
 import { cn } from "@/lib/utils";
 import type { DealStage } from "@/types";
 
@@ -24,7 +27,7 @@ const stageConfig: Record<DealStage, { label: string; className: string }> = {
   },
 };
 
-export function StageBadge({ stage }: { stage: DealStage }) {
+export const StageBadge = memo(function StageBadge({ stage }: { stage: DealStage }) {
   const config = stageConfig[stage];
 
   return (
@@ -37,4 +40,4 @@ export function StageBadge({ stage }: { stage: DealStage }) {
       {config.label}
     </span>
   );
-}
+});
