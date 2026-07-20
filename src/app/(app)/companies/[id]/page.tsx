@@ -3,9 +3,9 @@
 import { useEffect, useState } from "react";
 import { useParams, useRouter } from "next/navigation";
 import { createBrowserClient } from "@/app/lib/insforge/client";
-import { StageBadge } from "@/components/shared/stage-badge";
-import { formatCurrency, formatDate } from "@/lib/utils";
-import { ArrowLeft, Globe, Phone, MapPin, Users, Briefcase } from "lucide-react";
+import { CompanyForm } from "@/components/companies/company-form";
+import { formatCurrency } from "@/lib/utils";
+import { ArrowLeft, Globe, Phone, MapPin, Users, Briefcase, Pencil, X } from "lucide-react";
 import type { Company, Contact, Deal } from "@/types";
 
 export default function CompanyDetailPage() {
@@ -15,28 +15,44 @@ export default function CompanyDetailPage() {
   const [contacts, setContacts] = useState<Contact[]>([]);
   const [deals, setDeals] = useState<Deal[]>([]);
   const [loading, setLoading] = useState(true);
+  const [showEditForm, setShowEditForm] = useState(false);
 
   useEffect(() => {
-    async function fetchCompany() {
+    async function fetchData() {
       const supabase = createBrowserClient();
-      const [companyRes, contactsRes, dealsRes] = await Promise.all([
+      const [companyRes, contactsRes] = await Promise.all([
         supabase.from("companies").select("*").eq("id", params.id as string).single(),
         supabase.from("contacts").select("*, deals(*)").eq("company_id", params.id as string),
-        supabase
-          .from("deals")
-          .select("*, contact:contacts(*)")
-          .in("contact_id", 
-            (await supabase.from("contacts").select("id").eq("company_id", params.id as string)).data?.map((c) => c.id) || []
-          ),
       ]);
 
       if (companyRes.data) setCompany(companyRes.data as Company);
-      if (contactsRes.data) setContacts(contactsRes.data as Contact[]);
-      if (dealsRes.data) setDeals(dealsRes.data as Deal[]);
+      if (contactsRes.data) {
+        setContacts(contactsRes.data as Contact[]);
+        // Collect all deals from contacts
+        const allDeals = contactsRes.data.flatMap((c: Contact) => c.deals || []);
+        setDeals(allDeals as Deal[]);
+      }
       setLoading(false);
     }
-    fetchCompany();
+    fetchData();
   }, [params.id]);
+
+  const handleUpdate = async (data: Partial<Company>) => {
+    const supabase = createBrowserClient();
+    const { data: updatedCompany, error } = await supabase
+      .from("companies")
+      .update(data)
+      .eq("id", params.id as string)
+      .select()
+      .single();
+
+    if (error) return { error: error.message };
+    if (updatedCompany) {
+      setCompany(updatedCompany as Company);
+      setShowEditForm(false);
+    }
+    return {};
+  };
 
   if (loading) {
     return (
@@ -62,20 +78,47 @@ export default function CompanyDetailPage() {
 
   return (
     <div className="space-y-6">
-      <div className="flex items-center gap-4">
-        <button
-          onClick={() => router.back()}
-          className="p-2 hover:bg-gray-100 rounded-lg"
-        >
-          <ArrowLeft className="h-5 w-5" />
-        </button>
-        <div>
-          <h1 className="text-2xl font-bold text-gray-900">{company.name}</h1>
-          {company.industry && (
-            <p className="text-gray-600">{company.industry}</p>
-          )}
+      <div className="flex items-center justify-between">
+        <div className="flex items-center gap-4">
+          <button
+            onClick={() => router.back()}
+            className="p-2 hover:bg-gray-100 rounded-lg"
+          >
+            <ArrowLeft className="h-5 w-5" />
+          </button>
+          <div>
+            <h1 className="text-2xl font-bold text-gray-900">{company.name}</h1>
+            {company.industry && (
+              <p className="text-gray-600">{company.industry}</p>
+            )}
+          </div>
         </div>
+        <button
+          onClick={() => setShowEditForm(true)}
+          className="flex items-center gap-2 rounded-lg border px-4 py-2 text-sm font-medium hover:bg-gray-50"
+        >
+          <Pencil className="h-4 w-4" />
+          Edit
+        </button>
       </div>
+
+      {showEditForm && (
+        <div className="fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-4">
+          <div className="w-full max-w-lg rounded-lg bg-white p-6 shadow-xl">
+            <div className="flex items-center justify-between mb-4">
+              <h2 className="text-lg font-semibold">Edit Company</h2>
+              <button onClick={() => setShowEditForm(false)} className="p-1 hover:bg-gray-100 rounded">
+                <X className="h-5 w-5" />
+              </button>
+            </div>
+            <CompanyForm
+              company={company}
+              onSubmit={handleUpdate}
+              onCancel={() => setShowEditForm(false)}
+            />
+          </div>
+        </div>
+      )}
 
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
         <div className="space-y-6">
@@ -154,15 +197,8 @@ export default function CompanyDetailPage() {
                   >
                     <div>
                       <p className="font-medium text-gray-900">{deal.name}</p>
-                      <p className="text-sm text-gray-500">
-                        {deal.contact
-                          ? `${deal.contact.first_name} ${deal.contact.last_name}`
-                          : "—"}{" "}
-                        · {formatDate(deal.created_at)}
-                      </p>
                     </div>
                     <div className="flex items-center gap-3">
-                      <StageBadge stage={deal.stage} />
                       <span className="font-medium text-green-600">
                         {formatCurrency(deal.value)}
                       </span>
