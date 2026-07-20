@@ -1,0 +1,142 @@
+"use client";
+
+import { useEffect, useState } from "react";
+import { useParams, useRouter } from "next/navigation";
+import { createBrowserClient } from "@/app/lib/insforge/client";
+import { StageBadge } from "@/components/shared/stage-badge";
+import { formatCurrency, formatDate } from "@/lib/utils";
+import { ArrowLeft, Building2, User, Calendar, DollarSign } from "lucide-react";
+import type { Deal } from "@/types";
+
+export default function DealDetailPage() {
+  const params = useParams();
+  const router = useRouter();
+  const [deal, setDeal] = useState<Deal | null>(null);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    async function fetchDeal() {
+      const supabase = createBrowserClient();
+      const { data } = await supabase
+        .from("deals")
+        .select("*, contact:contacts(*, company:companies(*))")
+        .eq("id", params.id as string)
+        .single();
+
+      if (data) setDeal(data as Deal);
+      setLoading(false);
+    }
+    fetchDeal();
+  }, [params.id]);
+
+  if (loading) {
+    return (
+      <div className="flex items-center justify-center h-64">
+        <div className="h-8 w-8 animate-spin rounded-full border-4 border-blue-600 border-t-transparent" />
+      </div>
+    );
+  }
+
+  if (!deal) {
+    return (
+      <div className="text-center py-12">
+        <p className="text-gray-500">Deal not found</p>
+        <button
+          onClick={() => router.push("/deals")}
+          className="mt-4 text-blue-600 hover:underline"
+        >
+          Back to deals
+        </button>
+      </div>
+    );
+  }
+
+  return (
+    <div className="space-y-6">
+      <div className="flex items-center gap-4">
+        <button
+          onClick={() => router.back()}
+          className="p-2 hover:bg-gray-100 rounded-lg"
+        >
+          <ArrowLeft className="h-5 w-5" />
+        </button>
+        <div>
+          <h1 className="text-2xl font-bold text-gray-900">{deal.name}</h1>
+          <div className="flex items-center gap-3 mt-1">
+            <StageBadge stage={deal.stage} />
+            <span className="text-lg font-semibold text-green-600">
+              {formatCurrency(deal.value)}
+            </span>
+          </div>
+        </div>
+      </div>
+
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
+        <div className="lg:col-span-2 space-y-6">
+          <div className="rounded-lg border bg-white p-6 shadow-sm">
+            <h2 className="text-lg font-semibold text-gray-900 mb-4">Deal Details</h2>
+            <dl className="grid grid-cols-2 gap-4">
+              <div>
+                <dt className="text-sm text-gray-500 flex items-center gap-2">
+                  <DollarSign className="h-4 w-4" /> Value
+                </dt>
+                <dd className="mt-1 text-lg font-semibold">{formatCurrency(deal.value)}</dd>
+              </div>
+              <div>
+                <dt className="text-sm text-gray-500">Stage</dt>
+                <dd className="mt-1">
+                  <StageBadge stage={deal.stage} />
+                </dd>
+              </div>
+              <div>
+                <dt className="text-sm text-gray-500 flex items-center gap-2">
+                  <Calendar className="h-4 w-4" /> Expected Close
+                </dt>
+                <dd className="mt-1">
+                  {deal.expected_close_date ? formatDate(deal.expected_close_date) : "—"}
+                </dd>
+              </div>
+              <div>
+                <dt className="text-sm text-gray-500">Created</dt>
+                <dd className="mt-1">{formatDate(deal.created_at)}</dd>
+              </div>
+            </dl>
+
+            {deal.notes && (
+              <div className="mt-6">
+                <h3 className="text-sm font-medium text-gray-500">Notes</h3>
+                <p className="mt-1 text-sm text-gray-900 whitespace-pre-wrap">{deal.notes}</p>
+              </div>
+            )}
+          </div>
+        </div>
+
+        <div className="space-y-6">
+          {deal.contact && (
+            <div className="rounded-lg border bg-white p-6 shadow-sm">
+              <h3 className="text-lg font-semibold text-gray-900 mb-4 flex items-center gap-2">
+                <User className="h-5 w-5" /> Contact
+              </h3>
+              <p className="font-medium">
+                {deal.contact.first_name} {deal.contact.last_name}
+              </p>
+              {deal.contact.email && (
+                <p className="text-sm text-gray-500 mt-1">{deal.contact.email}</p>
+              )}
+              {deal.contact.title && (
+                <p className="text-sm text-gray-500">{deal.contact.title}</p>
+              )}
+              {deal.contact.company && (
+                <div className="mt-4 pt-4 border-t">
+                  <p className="text-sm text-gray-500 flex items-center gap-2">
+                    <Building2 className="h-4 w-4" /> {deal.contact.company.name}
+                  </p>
+                </div>
+              )}
+            </div>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+}
