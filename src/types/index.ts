@@ -3,6 +3,7 @@ export interface User {
   email: string;
   full_name: string;
   role: "manager" | "rep";
+  avatar_url?: string;
 }
 
 export interface Company {
@@ -32,6 +33,14 @@ export interface Contact {
 
 export type DealStage = "lead" | "contacted" | "proposal" | "won" | "lost";
 
+export const DEAL_STAGES: { value: DealStage; label: string; color: string }[] = [
+  { value: "lead", label: "Lead", color: "bg-gray-500" },
+  { value: "contacted", label: "Contacted", color: "bg-blue-500" },
+  { value: "proposal", label: "Proposal", color: "bg-yellow-500" },
+  { value: "won", label: "Won", color: "bg-green-500" },
+  { value: "lost", label: "Lost", color: "bg-red-500" },
+];
+
 export interface Deal {
   id: string;
   contact_id: string | null;
@@ -51,4 +60,15 @@ export interface Database {
   companies: Company;
   contacts: Contact;
   deals: Deal;
+}
+
+export interface ApiResponse<T> {
+  data: T | null;
+  error: string | null;
+}
+
+export interface PaginatedResponse<T> extends ApiResponse<T[]> {
+  total: number;
+  page: number;
+  pageSize: number;
 }
