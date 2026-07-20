@@ -50,7 +50,7 @@ export function RecentDeals({ deals }: RecentDealsProps) {
   return (
     <div>
       <h2 className="mb-4 text-lg font-semibold text-gray-900">Recent Deals</h2>
-      <DataTable columns={columns} data={deals as Record<string, unknown>[]} />
+      <DataTable columns={columns} data={deals as (Deal & Record<string, unknown>)[]} />
     </div>
   );
 }

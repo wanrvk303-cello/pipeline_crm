@@ -5,7 +5,8 @@ import { deals } from "@/lib/db/schema";
 import { eq } from "drizzle-orm";
 
 export const GET = auth(async function GET(req, { params }) {
-  if (!req.auth) {
+  const session = req.auth;
+  if (!session) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
 
@@ -26,8 +27,8 @@ export const GET = auth(async function GET(req, { params }) {
 
   // Check access: manager or owner
   if (
-    req.auth.user.role !== "manager" &&
-    deal.ownerId !== req.auth.user.id
+    session.user.role !== "manager" &&
+    deal.ownerId !== session.user.id
   ) {
     return NextResponse.json({ error: "Forbidden" }, { status: 403 });
   }
@@ -36,7 +37,8 @@ export const GET = auth(async function GET(req, { params }) {
 });
 
 export const PUT = auth(async function PUT(req, { params }) {
-  if (!req.auth) {
+  const session = req.auth;
+  if (!session) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
 
@@ -50,8 +52,8 @@ export const PUT = auth(async function PUT(req, { params }) {
   }
 
   if (
-    req.auth.user.role !== "manager" &&
-    deal.ownerId !== req.auth.user.id
+    session.user.role !== "manager" &&
+    deal.ownerId !== session.user.id
   ) {
     return NextResponse.json({ error: "Forbidden" }, { status: 403 });
   }
@@ -87,7 +89,8 @@ export const PUT = auth(async function PUT(req, { params }) {
 });
 
 export const DELETE = auth(async function DELETE(req, { params }) {
-  if (!req.auth) {
+  const session = req.auth;
+  if (!session) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
 
@@ -101,8 +104,8 @@ export const DELETE = auth(async function DELETE(req, { params }) {
   }
 
   if (
-    req.auth.user.role !== "manager" &&
-    deal.ownerId !== req.auth.user.id
+    session.user.role !== "manager" &&
+    deal.ownerId !== session.user.id
   ) {
     return NextResponse.json({ error: "Forbidden" }, { status: 403 });
   }

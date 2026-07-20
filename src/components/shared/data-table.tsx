@@ -21,7 +21,8 @@ interface DataTableProps<T> {
   searchKey?: string;
 }
 
-export function DataTable<T extends Record<string, unknown>>({
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+export function DataTable<T extends Record<string, any>>({
   columns,
   data,
   onRowClick,
@@ -42,7 +43,6 @@ export function DataTable<T extends Record<string, unknown>>({
     }
   };
 
-  // Filter data based on search query
   const filteredData = data.filter((item) => {
     if (!searchQuery || !searchKey) return true;
     const searchValue = String(item[searchKey] || "").toLowerCase();

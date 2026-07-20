@@ -62,7 +62,7 @@ export function DealsTable({ deals }: DealsTableProps) {
   return (
     <DataTable
       columns={columns}
-      data={deals as Record<string, unknown>[]}
+      data={deals as (Deal & Record<string, unknown>)[]}
       onRowClick={(deal) => router.push(`/deals/${deal.id}`)}
       searchPlaceholder="Search deals..."
       searchKey="name"

@@ -5,7 +5,8 @@ import { contacts } from "@/lib/db/schema";
 import { desc } from "drizzle-orm";
 
 export const GET = auth(async function GET(req) {
-  if (!req.auth) {
+  const session = req.auth;
+  if (!session) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
 
@@ -21,7 +22,8 @@ export const GET = auth(async function GET(req) {
 });
 
 export const POST = auth(async function POST(req) {
-  if (!req.auth) {
+  const session = req.auth;
+  if (!session) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
 

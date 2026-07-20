@@ -52,7 +52,7 @@ export function CompaniesTable({ companies }: CompaniesTableProps) {
   return (
     <DataTable
       columns={columns}
-      data={companies as Record<string, unknown>[]}
+      data={companies as (Company & Record<string, unknown>)[]}
       onRowClick={(company) => router.push(`/companies/${company.id}`)}
       searchPlaceholder="Search companies..."
       searchKey="name"

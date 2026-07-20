@@ -5,7 +5,8 @@ import { deals } from "@/lib/db/schema";
 import { desc } from "drizzle-orm";
 
 export const GET = auth(async function GET(req) {
-  if (!req.auth) {
+  const session = req.auth;
+  if (!session) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
 
@@ -21,15 +22,16 @@ export const GET = auth(async function GET(req) {
 
   // Role-based filtering
   const filteredDeals =
-    req.auth.user.role === "manager"
+    session.user.role === "manager"
       ? allDeals
-      : allDeals.filter((d) => d.ownerId === req.auth.user.id);
+      : allDeals.filter((d) => d.ownerId === session.user.id);
 
   return NextResponse.json(filteredDeals);
 });
 
 export const POST = auth(async function POST(req) {
-  if (!req.auth) {
+  const session = req.auth;
+  if (!session) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
 
@@ -48,7 +50,7 @@ export const POST = auth(async function POST(req) {
         value: value?.toString() || "0",
         stage: stage || "lead",
         contactId: contactId || null,
-        ownerId: req.auth.user.id,
+        ownerId: session.user.id,
         expectedCloseDate: expectedCloseDate || null,
         notes: notes || null,
       })

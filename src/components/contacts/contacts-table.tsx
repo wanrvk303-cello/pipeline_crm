@@ -53,7 +53,7 @@ export function ContactsTable({ contacts }: ContactsTableProps) {
   return (
     <DataTable
       columns={columns}
-      data={contacts as Record<string, unknown>[]}
+      data={contacts as (Contact & Record<string, unknown>)[]}
       onRowClick={(contact) => router.push(`/contacts/${contact.id}`)}
       searchPlaceholder="Search contacts..."
       searchKey="email"

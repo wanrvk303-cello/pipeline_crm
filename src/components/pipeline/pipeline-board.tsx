@@ -56,7 +56,7 @@ export function PipelineBoard({ deals, onDealUpdate }: PipelineBoardProps) {
   }));
 
   return (
-    <DragDropContext onDragStart={handleDragStart} onDragEnd={handleDragEnd}>
+    <DragDropContext onDragEnd={handleDragEnd}>
       <div className="flex gap-4 overflow-x-auto pb-4">
         {groupedDeals.map((stage) => (
           <div key={stage.key} className="min-w-[280px] flex-1">

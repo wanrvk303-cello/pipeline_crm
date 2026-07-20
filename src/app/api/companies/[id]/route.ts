@@ -5,7 +5,8 @@ import { companies } from "@/lib/db/schema";
 import { eq } from "drizzle-orm";
 
 export const GET = auth(async function GET(req, { params }) {
-  if (!req.auth) {
+  const session = req.auth;
+  if (!session) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
 
@@ -22,7 +23,8 @@ export const GET = auth(async function GET(req, { params }) {
 });
 
 export const PUT = auth(async function PUT(req, { params }) {
-  if (!req.auth) {
+  const session = req.auth;
+  if (!session) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
 
@@ -63,7 +65,8 @@ export const PUT = auth(async function PUT(req, { params }) {
 });
 
 export const DELETE = auth(async function DELETE(req, { params }) {
-  if (!req.auth) {
+  const session = req.auth;
+  if (!session) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
 
