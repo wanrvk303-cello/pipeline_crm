@@ -7,7 +7,6 @@ import {
   type DropResult,
 } from "@hello-pangea/dnd";
 import { DealCard } from "./deal-card";
-import { createBrowserClient } from "@/app/lib/insforge/client";
 import type { Deal, DealStage } from "@/types";
 import { cn } from "@/lib/utils";
 
@@ -43,9 +42,17 @@ export function PipelineBoard({ deals, onDealUpdate }: PipelineBoardProps) {
     // Optimistic update
     onDealUpdate({ ...deal, stage: newStage });
 
-    // Update in database
-    const supabase = createBrowserClient();
-    await supabase.from("deals").update({ stage: newStage }).eq("id", draggableId);
+    // Update in database via API
+    try {
+      await fetch(`/api/deals/${draggableId}`, {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ stage: newStage }),
+      });
+    } catch {
+      // Revert on error
+      onDealUpdate(deal);
+    }
   };
 
   const groupedDeals = stages.map((stage) => ({

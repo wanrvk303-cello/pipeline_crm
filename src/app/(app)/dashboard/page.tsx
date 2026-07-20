@@ -1,7 +1,6 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { createBrowserClient } from "@/app/lib/insforge/client";
 import { useAuth } from "@/app/providers";
 import { MetricTiles } from "@/components/dashboard/metric-tiles";
 import { RecentDeals } from "@/components/dashboard/recent-deals";
@@ -15,11 +14,11 @@ export default function DashboardPage() {
 
   useEffect(() => {
     async function fetchDeals() {
-      const supabase = createBrowserClient();
-      const { data } = await supabase
-        .from("deals")
-        .select("*, contact:contacts(*)");
-      if (data) setDeals(data);
+      const res = await fetch("/api/deals");
+      if (res.ok) {
+        const data = await res.json();
+        setDeals(data);
+      }
       setLoading(false);
     }
     fetchDeals();

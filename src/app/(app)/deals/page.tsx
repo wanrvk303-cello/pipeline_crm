@@ -1,7 +1,6 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { createBrowserClient } from "@/app/lib/insforge/client";
 import { useAuth } from "@/app/providers";
 import { DealsTable } from "@/components/deals/deals-table";
 import { DealForm } from "@/components/deals/deal-form";
@@ -18,39 +17,44 @@ export default function DealsPage() {
 
   useEffect(() => {
     async function fetchData() {
-      const supabase = createBrowserClient();
       const [dealsRes, contactsRes] = await Promise.all([
-        supabase
-          .from("deals")
-          .select("*, contact:contacts(*, company:companies(*))")
-          .order("created_at", { ascending: false }),
-        supabase
-          .from("contacts")
-          .select("*, company:companies(*)")
-          .order("last_name"),
+        fetch("/api/deals"),
+        fetch("/api/contacts"),
       ]);
 
-      if (dealsRes.data) setDeals(dealsRes.data as Deal[]);
-      if (contactsRes.data) setContacts(contactsRes.data as Contact[]);
+      if (dealsRes.ok) {
+        const dealsData = await dealsRes.json();
+        setDeals(dealsData);
+      }
+      if (contactsRes.ok) {
+        const contactsData = await contactsRes.json();
+        setContacts(contactsData);
+      }
       setLoading(false);
     }
     fetchData();
   }, []);
 
   const handleCreateDeal = async (data: Partial<Deal>) => {
-    const supabase = createBrowserClient();
-    const { data: newDeal, error } = await supabase
-      .from("deals")
-      .insert({ ...data, owner_id: user?.id })
-      .select("*, contact:contacts(*, company:companies(*))")
-      .single();
+    try {
+      const res = await fetch("/api/deals", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(data),
+      });
 
-    if (error) return { error: error.message };
-    if (newDeal) {
-      setDeals((prev) => [newDeal as Deal, ...prev]);
+      if (!res.ok) {
+        const err = await res.json();
+        return { error: err.error };
+      }
+
+      const newDeal = await res.json();
+      setDeals((prev) => [newDeal, ...prev]);
       setShowForm(false);
+      return {};
+    } catch {
+      return { error: "Failed to create deal" };
     }
-    return {};
   };
 
   if (loading) {

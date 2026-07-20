@@ -2,7 +2,6 @@
 
 import { useEffect, useState } from "react";
 import { useParams, useRouter } from "next/navigation";
-import { createBrowserClient } from "@/app/lib/insforge/client";
 import { ContactForm } from "@/components/contacts/contact-form";
 import { formatCurrency, formatDate } from "@/lib/utils";
 import { ArrowLeft, Mail, Phone, Building2, Briefcase, Pencil, X } from "lucide-react";
@@ -18,38 +17,44 @@ export default function ContactDetailPage() {
 
   useEffect(() => {
     async function fetchData() {
-      const supabase = createBrowserClient();
       const [contactRes, companiesRes] = await Promise.all([
-        supabase
-          .from("contacts")
-          .select("*, company:companies(*), deals(*)")
-          .eq("id", params.id as string)
-          .single(),
-        supabase.from("companies").select("*").order("name"),
+        fetch(`/api/contacts/${params.id}`),
+        fetch("/api/companies"),
       ]);
 
-      if (contactRes.data) setContact(contactRes.data as Contact);
-      if (companiesRes.data) setCompanies(companiesRes.data as Company[]);
+      if (contactRes.ok) {
+        const contactData = await contactRes.json();
+        setContact(contactData);
+      }
+      if (companiesRes.ok) {
+        const companiesData = await companiesRes.json();
+        setCompanies(companiesData);
+      }
       setLoading(false);
     }
     fetchData();
   }, [params.id]);
 
   const handleUpdate = async (data: Partial<Contact>) => {
-    const supabase = createBrowserClient();
-    const { data: updatedContact, error } = await supabase
-      .from("contacts")
-      .update(data)
-      .eq("id", params.id as string)
-      .select("*, company:companies(*), deals(*)")
-      .single();
+    try {
+      const res = await fetch(`/api/contacts/${params.id}`, {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(data),
+      });
 
-    if (error) return { error: error.message };
-    if (updatedContact) {
-      setContact(updatedContact as Contact);
+      if (!res.ok) {
+        const err = await res.json();
+        return { error: err.error };
+      }
+
+      const updatedContact = await res.json();
+      setContact(updatedContact);
       setShowEditForm(false);
+      return {};
+    } catch {
+      return { error: "Failed to update contact" };
     }
-    return {};
   };
 
   if (loading) {

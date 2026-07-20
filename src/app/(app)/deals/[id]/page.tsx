@@ -2,7 +2,6 @@
 
 import { useEffect, useState } from "react";
 import { useParams, useRouter } from "next/navigation";
-import { createBrowserClient } from "@/app/lib/insforge/client";
 import { useAuth } from "@/app/providers";
 import { StageBadge } from "@/components/shared/stage-badge";
 import { ConfirmDialog } from "@/components/shared/confirm-dialog";
@@ -23,52 +22,60 @@ export default function DealDetailPage() {
 
   useEffect(() => {
     async function fetchData() {
-      const supabase = createBrowserClient();
       const [dealRes, contactsRes] = await Promise.all([
-        supabase
-          .from("deals")
-          .select("*, contact:contacts(*, company:companies(*))")
-          .eq("id", params.id as string)
-          .single(),
-        supabase
-          .from("contacts")
-          .select("*, company:companies(*)")
-          .order("last_name"),
+        fetch(`/api/deals/${params.id}`),
+        fetch("/api/contacts"),
       ]);
 
-      if (dealRes.data) setDeal(dealRes.data as Deal);
-      if (contactsRes.data) setContacts(contactsRes.data as Contact[]);
+      if (dealRes.ok) {
+        const dealData = await dealRes.json();
+        setDeal(dealData);
+      }
+      if (contactsRes.ok) {
+        const contactsData = await contactsRes.json();
+        setContacts(contactsData);
+      }
       setLoading(false);
     }
     fetchData();
   }, [params.id]);
 
   const handleUpdate = async (data: Partial<Deal>) => {
-    const supabase = createBrowserClient();
-    const { data: updatedDeal, error } = await supabase
-      .from("deals")
-      .update(data)
-      .eq("id", params.id as string)
-      .select("*, contact:contacts(*, company:companies(*))")
-      .single();
+    try {
+      const res = await fetch(`/api/deals/${params.id}`, {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(data),
+      });
 
-    if (error) return { error: error.message };
-    if (updatedDeal) {
-      setDeal(updatedDeal as Deal);
+      if (!res.ok) {
+        const err = await res.json();
+        return { error: err.error };
+      }
+
+      const updatedDeal = await res.json();
+      setDeal(updatedDeal);
       setShowEditForm(false);
+      return {};
+    } catch {
+      return { error: "Failed to update deal" };
     }
-    return {};
   };
 
   const handleDelete = async () => {
-    const supabase = createBrowserClient();
-    const { error } = await supabase.from("deals").delete().eq("id", params.id as string);
+    try {
+      const res = await fetch(`/api/deals/${params.id}`, {
+        method: "DELETE",
+      });
 
-    if (error) {
+      if (!res.ok) {
+        alert("Failed to delete deal");
+        return;
+      }
+      router.push("/deals");
+    } catch {
       alert("Failed to delete deal");
-      return;
     }
-    router.push("/deals");
   };
 
   if (loading) {

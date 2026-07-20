@@ -1,7 +1,6 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { createBrowserClient } from "@/app/lib/insforge/client";
 import { CompaniesTable } from "@/components/companies/companies-table";
 import { CompanyForm } from "@/components/companies/company-form";
 import { EmptyState } from "@/components/shared/empty-state";
@@ -15,28 +14,36 @@ export default function CompaniesPage() {
 
   useEffect(() => {
     async function fetchCompanies() {
-      const supabase = createBrowserClient();
-      const { data } = await supabase.from("companies").select("*").order("name");
-      if (data) setCompanies(data as Company[]);
+      const res = await fetch("/api/companies");
+      if (res.ok) {
+        const data = await res.json();
+        setCompanies(data);
+      }
       setLoading(false);
     }
     fetchCompanies();
   }, []);
 
   const handleCreate = async (data: Partial<Company>) => {
-    const supabase = createBrowserClient();
-    const { data: newCompany, error } = await supabase
-      .from("companies")
-      .insert(data)
-      .select()
-      .single();
+    try {
+      const res = await fetch("/api/companies", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(data),
+      });
 
-    if (error) return { error: error.message };
-    if (newCompany) {
-      setCompanies((prev) => [...prev, newCompany as Company]);
+      if (!res.ok) {
+        const err = await res.json();
+        return { error: err.error };
+      }
+
+      const newCompany = await res.json();
+      setCompanies((prev) => [...prev, newCompany]);
       setShowForm(false);
+      return {};
+    } catch {
+      return { error: "Failed to create company" };
     }
-    return {};
   };
 
   if (loading) {

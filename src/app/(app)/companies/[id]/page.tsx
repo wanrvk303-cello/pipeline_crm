@@ -2,7 +2,6 @@
 
 import { useEffect, useState } from "react";
 import { useParams, useRouter } from "next/navigation";
-import { createBrowserClient } from "@/app/lib/insforge/client";
 import { CompanyForm } from "@/components/companies/company-form";
 import { formatCurrency } from "@/lib/utils";
 import { ArrowLeft, Globe, Phone, MapPin, Users, Briefcase, Pencil, X } from "lucide-react";
@@ -19,17 +18,20 @@ export default function CompanyDetailPage() {
 
   useEffect(() => {
     async function fetchData() {
-      const supabase = createBrowserClient();
       const [companyRes, contactsRes] = await Promise.all([
-        supabase.from("companies").select("*").eq("id", params.id as string).single(),
-        supabase.from("contacts").select("*, deals(*)").eq("company_id", params.id as string),
+        fetch(`/api/companies/${params.id}`),
+        fetch(`/api/contacts?companyId=${params.id}`),
       ]);
 
-      if (companyRes.data) setCompany(companyRes.data as Company);
-      if (contactsRes.data) {
-        setContacts(contactsRes.data as Contact[]);
+      if (companyRes.ok) {
+        const companyData = await companyRes.json();
+        setCompany(companyData);
+      }
+      if (contactsRes.ok) {
+        const contactsData = await contactsRes.json();
+        setContacts(contactsData);
         // Collect all deals from contacts
-        const allDeals = contactsRes.data.flatMap((c: Contact) => c.deals || []);
+        const allDeals = contactsData.flatMap((c: Contact) => c.deals || []);
         setDeals(allDeals as Deal[]);
       }
       setLoading(false);
@@ -38,20 +40,25 @@ export default function CompanyDetailPage() {
   }, [params.id]);
 
   const handleUpdate = async (data: Partial<Company>) => {
-    const supabase = createBrowserClient();
-    const { data: updatedCompany, error } = await supabase
-      .from("companies")
-      .update(data)
-      .eq("id", params.id as string)
-      .select()
-      .single();
+    try {
+      const res = await fetch(`/api/companies/${params.id}`, {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(data),
+      });
 
-    if (error) return { error: error.message };
-    if (updatedCompany) {
-      setCompany(updatedCompany as Company);
+      if (!res.ok) {
+        const err = await res.json();
+        return { error: err.error };
+      }
+
+      const updatedCompany = await res.json();
+      setCompany(updatedCompany);
       setShowEditForm(false);
+      return {};
+    } catch {
+      return { error: "Failed to update company" };
     }
-    return {};
   };
 
   if (loading) {

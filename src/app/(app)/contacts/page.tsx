@@ -1,7 +1,6 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { createBrowserClient } from "@/app/lib/insforge/client";
 import { ContactsTable } from "@/components/contacts/contacts-table";
 import { ContactForm } from "@/components/contacts/contact-form";
 import { EmptyState } from "@/components/shared/empty-state";
@@ -16,33 +15,44 @@ export default function ContactsPage() {
 
   useEffect(() => {
     async function fetchData() {
-      const supabase = createBrowserClient();
       const [contactsRes, companiesRes] = await Promise.all([
-        supabase.from("contacts").select("*, company:companies(*), deals(*)").order("last_name"),
-        supabase.from("companies").select("*").order("name"),
+        fetch("/api/contacts"),
+        fetch("/api/companies"),
       ]);
 
-      if (contactsRes.data) setContacts(contactsRes.data as Contact[]);
-      if (companiesRes.data) setCompanies(companiesRes.data as Company[]);
+      if (contactsRes.ok) {
+        const contactsData = await contactsRes.json();
+        setContacts(contactsData);
+      }
+      if (companiesRes.ok) {
+        const companiesData = await companiesRes.json();
+        setCompanies(companiesData);
+      }
       setLoading(false);
     }
     fetchData();
   }, []);
 
   const handleCreate = async (data: Partial<Contact>) => {
-    const supabase = createBrowserClient();
-    const { data: newContact, error } = await supabase
-      .from("contacts")
-      .insert(data)
-      .select()
-      .single();
+    try {
+      const res = await fetch("/api/contacts", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(data),
+      });
 
-    if (error) return { error: error.message };
-    if (newContact) {
-      setContacts((prev) => [...prev, newContact as Contact]);
+      if (!res.ok) {
+        const err = await res.json();
+        return { error: err.error };
+      }
+
+      const newContact = await res.json();
+      setContacts((prev) => [...prev, newContact]);
       setShowForm(false);
+      return {};
+    } catch {
+      return { error: "Failed to create contact" };
     }
-    return {};
   };
 
   if (loading) {
