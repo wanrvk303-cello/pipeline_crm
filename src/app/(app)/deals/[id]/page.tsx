@@ -13,7 +13,7 @@ import type { Deal, Contact } from "@/types";
 export default function DealDetailPage() {
   const params = useParams();
   const router = useRouter();
-  const { user } = useAuth();
+  useAuth();
   const [deal, setDeal] = useState<Deal | null>(null);
   const [contacts, setContacts] = useState<Contact[]>([]);
   const [loading, setLoading] = useState(true);

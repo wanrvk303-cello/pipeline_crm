@@ -4,8 +4,7 @@ import {
   createContext,
   useCallback,
   useContext,
-  useEffect,
-  useState,
+  useMemo,
   type ReactNode,
 } from "react";
 import { useSession, signIn as nextAuthSignIn, signOut as nextAuthSignOut } from "next-auth/react";
@@ -24,24 +23,18 @@ const AuthContext = createContext<AuthContextType | undefined>(undefined);
 
 export function AuthProvider({ children }: { children: ReactNode }) {
   const { data: session, status, update } = useSession();
-  const [user, setUser] = useState<User | null>(null);
-  const [loading, setLoading] = useState(true);
 
-  useEffect(() => {
-    if (status === "loading") return;
-
-    if (session?.user) {
-      setUser({
-        id: session.user.id,
-        email: session.user.email || "",
-        full_name: session.user.name || "",
-        role: session.user.role || "rep",
-      });
-    } else {
-      setUser(null);
-    }
-    setLoading(false);
+  const user: User | null = useMemo(() => {
+    if (status === "loading" || !session?.user) return null;
+    return {
+      id: session.user.id,
+      email: session.user.email || "",
+      full_name: session.user.name || "",
+      role: session.user.role || "rep",
+    };
   }, [session, status]);
+
+  const loading = status === "loading";
 
   const refreshUser = useCallback(async () => {
     await update();
@@ -84,7 +77,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const signOut = async () => {
     await nextAuthSignOut({ redirect: false });
-    setUser(null);
   };
 
   return (

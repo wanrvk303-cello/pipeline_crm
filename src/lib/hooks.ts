@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback, useRef } from "react";
+import { useState, useEffect, useCallback } from "react";
 
 export function useLocalStorage<T>(
   key: string,
@@ -42,22 +42,21 @@ export function useLocalStorage<T>(
 }
 
 export function useMediaQuery(query: string): boolean {
-  const [matches, setMatches] = useState(false);
+  const [matches, setMatches] = useState(() => {
+    if (typeof window === "undefined") return false;
+    return window.matchMedia(query).matches;
+  });
 
   useEffect(() => {
-    if (typeof window === "undefined") {
-      return;
-    }
+    if (typeof window === "undefined") return;
 
     const media = window.matchMedia(query);
-    if (media.matches !== matches) {
-      setMatches(media.matches);
-    }
-
-    const listener = () => setMatches(media.matches);
+    const listener = (e: MediaQueryListEvent) => {
+      setMatches(e.matches);
+    };
     media.addEventListener("change", listener);
     return () => media.removeEventListener("change", listener);
-  }, [query, matches]);
+  }, [query]);
 
   return matches;
 }
@@ -105,16 +104,6 @@ export function useKeyboard(
   }, [key, callback, modifiers]);
 }
 
-export function usePrevious<T>(value: T): T | undefined {
-  const ref = useRef<T | undefined>(undefined);
-
-  useEffect(() => {
-    ref.current = value;
-  }, [value]);
-
-  return ref.current;
-}
-
 interface WindowSize {
   width: number;
   height: number;
@@ -146,21 +135,14 @@ export function useWindowSize(): WindowSize {
 }
 
 export function useInterval(callback: () => void, delay: number | null) {
-  const savedCallback = useRef(callback);
-
-  useEffect(() => {
-    savedCallback.current = callback;
-  }, [callback]);
-
   useEffect(() => {
     if (delay === null) {
       return;
     }
 
-    const tick = () => savedCallback.current();
-    const id = setInterval(tick, delay);
+    const id = setInterval(callback, delay);
     return () => clearInterval(id);
-  }, [delay]);
+  }, [callback, delay]);
 }
 
 export function useToggle(initialValue: boolean = false): [boolean, () => void, (value: boolean) => void] {

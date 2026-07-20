@@ -1,6 +1,5 @@
 "use client";
 
-import { useState } from "react";
 import {
   DragDropContext,
   Droppable,
@@ -24,11 +23,7 @@ const stages: { key: DealStage; label: string; color: string }[] = [
 ];
 
 export function PipelineBoard({ deals, onDealUpdate }: PipelineBoardProps) {
-  const [isDragging, setIsDragging] = useState(false);
-
-  const handleDragStart = () => setIsDragging(true);
   const handleDragEnd = async (result: DropResult) => {
-    setIsDragging(false);
 
     if (!result.destination) return;
 

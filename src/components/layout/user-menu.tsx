@@ -1,7 +1,7 @@
 "use client";
 
 import { useAuth } from "@/app/providers";
-import { LogOut, User } from "lucide-react";
+import { LogOut } from "lucide-react";
 
 export function UserMenu() {
   const { user, signOut } = useAuth();

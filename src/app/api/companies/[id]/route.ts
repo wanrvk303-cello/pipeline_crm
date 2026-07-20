@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { auth } from "@/lib/auth";
 import { db } from "@/lib/db";
-import { companies, contacts, deals } from "@/lib/db/schema";
+import { companies } from "@/lib/db/schema";
 import { eq } from "drizzle-orm";
 
 export const GET = auth(async function GET(req, { params }) {

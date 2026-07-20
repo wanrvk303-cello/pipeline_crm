@@ -1,8 +1,6 @@
 "use client";
 
-import { useState } from "react";
-import { useRouter } from "next/navigation";
-import { useSearchParams } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { AuthForm } from "@/components/auth/auth-form";
 
 export default function ResetPasswordPage() {
@@ -10,13 +8,11 @@ export default function ResetPasswordPage() {
   const searchParams = useSearchParams();
   const token = searchParams.get("token");
 
-  const handleReset = async (data: Record<string, string>) => {
+  const handleReset = async () => {
     if (!token) {
       return { error: "Invalid or expired reset token" };
     }
 
-    // Auth.js with credentials provider doesn't have built-in password reset.
-    // This would require a custom email service and token verification.
     return { error: "Password reset requires email service configuration. Contact your administrator." };
   };
 

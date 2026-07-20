@@ -5,7 +5,7 @@ import { useAuth } from "@/app/providers";
 import { MetricTiles } from "@/components/dashboard/metric-tiles";
 import { RecentDeals } from "@/components/dashboard/recent-deals";
 import { RepBreakdown } from "@/components/dashboard/rep-breakdown";
-import type { Deal, User } from "@/types";
+import type { Deal } from "@/types";
 
 export default function DashboardPage() {
   const { user } = useAuth();
