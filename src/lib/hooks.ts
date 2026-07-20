@@ -176,3 +176,45 @@ export function useToggle(initialValue: boolean = false): [boolean, () => void, 
 
   return [value, toggle, set];
 }
+
+interface UseCounterOptions {
+  initialValue?: number;
+  step?: number;
+  min?: number;
+  max?: number;
+}
+
+export function useCounter({
+  initialValue = 0,
+  step = 1,
+  min,
+  max,
+}: UseCounterOptions = {}) {
+  const [count, setCount] = useState(initialValue);
+
+  const increment = useCallback(() => {
+    setCount((prev) => {
+      const next = prev + step;
+      if (max !== undefined && next > max) return max;
+      return next;
+    });
+  }, [step, max]);
+
+  const decrement = useCallback(() => {
+    setCount((prev) => {
+      const next = prev - step;
+      if (min !== undefined && next < min) return min;
+      return next;
+    });
+  }, [step, min]);
+
+  const reset = useCallback(() => {
+    setCount(initialValue);
+  }, [initialValue]);
+
+  const set = useCallback((value: number) => {
+    setCount(value);
+  }, []);
+
+  return { count, increment, decrement, reset, set };
+}
