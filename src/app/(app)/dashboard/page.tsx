@@ -63,7 +63,7 @@ export default function DashboardPage() {
     ? Object.values(
         filteredDeals.reduce(
           (acc, deal) => {
-            const ownerId = deal.owner_id;
+            const ownerId = deal.owner_id ?? "unknown";
             if (!acc[ownerId]) {
               acc[ownerId] = {
                 name: `Rep ${ownerId.slice(0, 8)}`,
