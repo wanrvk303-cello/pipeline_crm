@@ -5,6 +5,7 @@ import { useParams, useRouter } from "next/navigation";
 import { createBrowserClient } from "@/app/lib/insforge/client";
 import { useAuth } from "@/app/providers";
 import { StageBadge } from "@/components/shared/stage-badge";
+import { ConfirmDialog } from "@/components/shared/confirm-dialog";
 import { DealForm } from "@/components/deals/deal-form";
 import { formatCurrency, formatDate } from "@/lib/utils";
 import { ArrowLeft, Building2, User, Calendar, DollarSign, Pencil, Trash2, X } from "lucide-react";
@@ -131,28 +132,14 @@ export default function DealDetailPage() {
       </div>
 
       {showDeleteConfirm && (
-        <div className="fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-4">
-          <div className="w-full max-w-md rounded-lg bg-white p-6 shadow-xl">
-            <h2 className="text-lg font-semibold mb-4">Delete Deal</h2>
-            <p className="text-gray-600 mb-6">
-              Are you sure you want to delete &quot;{deal.name}&quot;? This action cannot be undone.
-            </p>
-            <div className="flex justify-end gap-3">
-              <button
-                onClick={() => setShowDeleteConfirm(false)}
-                className="px-4 py-2 text-sm font-medium text-gray-700 bg-gray-100 rounded-md hover:bg-gray-200"
-              >
-                Cancel
-              </button>
-              <button
-                onClick={handleDelete}
-                className="px-4 py-2 text-sm font-medium text-white bg-red-600 rounded-md hover:bg-red-700"
-              >
-                Delete
-              </button>
-            </div>
-          </div>
-        </div>
+        <ConfirmDialog
+          title="Delete Deal"
+          message={`Are you sure you want to delete "${deal.name}"? This action cannot be undone.`}
+          confirmLabel="Delete"
+          onConfirm={handleDelete}
+          onCancel={() => setShowDeleteConfirm(false)}
+          variant="danger"
+        />
       )}
 
       {showEditForm && (
