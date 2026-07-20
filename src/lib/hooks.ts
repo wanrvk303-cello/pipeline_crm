@@ -254,3 +254,35 @@ export function useMap<K, V>(initialState: Map<K, V> = new Map()) {
 
   return { map, set, remove, clear, get, has, entries, keys, values };
 }
+
+export function useSet<T>(initialState: Set<T> = new Set()) {
+  const [set, setSet] = useState(initialState);
+
+  const add = useCallback((value: T) => {
+    setSet((prev) => {
+      const next = new Set(prev);
+      next.add(value);
+      return next;
+    });
+  }, []);
+
+  const remove = useCallback((value: T) => {
+    setSet((prev) => {
+      const next = new Set(prev);
+      next.delete(value);
+      return next;
+    });
+  }, []);
+
+  const clear = useCallback(() => {
+    setSet(new Set());
+  }, []);
+
+  const has = useCallback((value: T) => set.has(value), [set]);
+
+  const values = useCallback(() => Array.from(set.values()), [set]);
+
+  const size = useCallback(() => set.size, [set]);
+
+  return { set, add, remove, clear, has, values, size };
+}
