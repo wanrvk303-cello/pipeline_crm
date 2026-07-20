@@ -3,31 +3,60 @@
 import { useEffect, useState } from "react";
 import { useParams, useRouter } from "next/navigation";
 import { createBrowserClient } from "@/app/lib/insforge/client";
+import { useAuth } from "@/app/providers";
 import { StageBadge } from "@/components/shared/stage-badge";
+import { DealForm } from "@/components/deals/deal-form";
 import { formatCurrency, formatDate } from "@/lib/utils";
-import { ArrowLeft, Building2, User, Calendar, DollarSign } from "lucide-react";
-import type { Deal } from "@/types";
+import { ArrowLeft, Building2, User, Calendar, DollarSign, Pencil, X } from "lucide-react";
+import type { Deal, Contact } from "@/types";
 
 export default function DealDetailPage() {
   const params = useParams();
   const router = useRouter();
+  const { user } = useAuth();
   const [deal, setDeal] = useState<Deal | null>(null);
+  const [contacts, setContacts] = useState<Contact[]>([]);
   const [loading, setLoading] = useState(true);
+  const [showEditForm, setShowEditForm] = useState(false);
 
   useEffect(() => {
-    async function fetchDeal() {
+    async function fetchData() {
       const supabase = createBrowserClient();
-      const { data } = await supabase
-        .from("deals")
-        .select("*, contact:contacts(*, company:companies(*))")
-        .eq("id", params.id as string)
-        .single();
+      const [dealRes, contactsRes] = await Promise.all([
+        supabase
+          .from("deals")
+          .select("*, contact:contacts(*, company:companies(*))")
+          .eq("id", params.id as string)
+          .single(),
+        supabase
+          .from("contacts")
+          .select("*, company:companies(*)")
+          .order("last_name"),
+      ]);
 
-      if (data) setDeal(data as Deal);
+      if (dealRes.data) setDeal(dealRes.data as Deal);
+      if (contactsRes.data) setContacts(contactsRes.data as Contact[]);
       setLoading(false);
     }
-    fetchDeal();
+    fetchData();
   }, [params.id]);
+
+  const handleUpdate = async (data: Partial<Deal>) => {
+    const supabase = createBrowserClient();
+    const { data: updatedDeal, error } = await supabase
+      .from("deals")
+      .update(data)
+      .eq("id", params.id as string)
+      .select("*, contact:contacts(*, company:companies(*))")
+      .single();
+
+    if (error) return { error: error.message };
+    if (updatedDeal) {
+      setDeal(updatedDeal as Deal);
+      setShowEditForm(false);
+    }
+    return {};
+  };
 
   if (loading) {
     return (
@@ -53,23 +82,51 @@ export default function DealDetailPage() {
 
   return (
     <div className="space-y-6">
-      <div className="flex items-center gap-4">
-        <button
-          onClick={() => router.back()}
-          className="p-2 hover:bg-gray-100 rounded-lg"
-        >
-          <ArrowLeft className="h-5 w-5" />
-        </button>
-        <div>
-          <h1 className="text-2xl font-bold text-gray-900">{deal.name}</h1>
-          <div className="flex items-center gap-3 mt-1">
-            <StageBadge stage={deal.stage} />
-            <span className="text-lg font-semibold text-green-600">
-              {formatCurrency(deal.value)}
-            </span>
+      <div className="flex items-center justify-between">
+        <div className="flex items-center gap-4">
+          <button
+            onClick={() => router.back()}
+            className="p-2 hover:bg-gray-100 rounded-lg"
+          >
+            <ArrowLeft className="h-5 w-5" />
+          </button>
+          <div>
+            <h1 className="text-2xl font-bold text-gray-900">{deal.name}</h1>
+            <div className="flex items-center gap-3 mt-1">
+              <StageBadge stage={deal.stage} />
+              <span className="text-lg font-semibold text-green-600">
+                {formatCurrency(deal.value)}
+              </span>
+            </div>
           </div>
         </div>
+        <button
+          onClick={() => setShowEditForm(true)}
+          className="flex items-center gap-2 rounded-lg border px-4 py-2 text-sm font-medium hover:bg-gray-50"
+        >
+          <Pencil className="h-4 w-4" />
+          Edit
+        </button>
       </div>
+
+      {showEditForm && (
+        <div className="fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-4">
+          <div className="w-full max-w-lg rounded-lg bg-white p-6 shadow-xl">
+            <div className="flex items-center justify-between mb-4">
+              <h2 className="text-lg font-semibold">Edit Deal</h2>
+              <button onClick={() => setShowEditForm(false)} className="p-1 hover:bg-gray-100 rounded">
+                <X className="h-5 w-5" />
+              </button>
+            </div>
+            <DealForm
+              deal={deal}
+              contacts={contacts}
+              onSubmit={handleUpdate}
+              onCancel={() => setShowEditForm(false)}
+            />
+          </div>
+        </div>
+      )}
 
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
         <div className="lg:col-span-2 space-y-6">
