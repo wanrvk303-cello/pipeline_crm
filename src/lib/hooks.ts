@@ -84,3 +84,23 @@ export function useOnClickOutside(
     };
   }, [ref, handler]);
 }
+
+export function useKeyboard(
+  key: string,
+  callback: () => void,
+  modifiers?: { ctrl?: boolean; shift?: boolean; alt?: boolean }
+) {
+  useEffect(() => {
+    const handler = (event: KeyboardEvent) => {
+      if (event.key === key) {
+        if (modifiers?.ctrl && !event.ctrlKey && !event.metaKey) return;
+        if (modifiers?.shift && !event.shiftKey) return;
+        if (modifiers?.alt && !event.altKey) return;
+        callback();
+      }
+    };
+
+    document.addEventListener("keydown", handler);
+    return () => document.removeEventListener("keydown", handler);
+  }, [key, callback, modifiers]);
+}
