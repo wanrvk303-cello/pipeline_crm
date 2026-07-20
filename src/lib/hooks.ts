@@ -218,3 +218,39 @@ export function useCounter({
 
   return { count, increment, decrement, reset, set };
 }
+
+export function useMap<K, V>(initialState: Map<K, V> = new Map()) {
+  const [map, setMap] = useState(initialState);
+
+  const set = useCallback((key: K, value: V) => {
+    setMap((prev) => {
+      const next = new Map(prev);
+      next.set(key, value);
+      return next;
+    });
+  }, []);
+
+  const remove = useCallback((key: K) => {
+    setMap((prev) => {
+      const next = new Map(prev);
+      next.delete(key);
+      return next;
+    });
+  }, []);
+
+  const clear = useCallback(() => {
+    setMap(new Map());
+  }, []);
+
+  const get = useCallback((key: K) => map.get(key), [map]);
+
+  const has = useCallback((key: K) => map.has(key), [map]);
+
+  const entries = useCallback(() => Array.from(map.entries()), [map]);
+
+  const keys = useCallback(() => Array.from(map.keys()), [map]);
+
+  const values = useCallback(() => Array.from(map.values()), [map]);
+
+  return { map, set, remove, clear, get, has, entries, keys, values };
+}
