@@ -1,7 +1,14 @@
 "use client";
 
-import { createContext, useContext, useEffect, useState, type ReactNode } from "react";
-import { createBrowserClient } from "@/app/lib/insforge/client";
+import {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useState,
+  type ReactNode,
+} from "react";
+import { useSession, signIn as nextAuthSignIn, signOut as nextAuthSignOut } from "next-auth/react";
 import type { User } from "@/types";
 
 interface AuthContextType {
@@ -16,68 +23,67 @@ interface AuthContextType {
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
 
 export function AuthProvider({ children }: { children: ReactNode }) {
+  const { data: session, status, update } = useSession();
   const [user, setUser] = useState<User | null>(null);
   const [loading, setLoading] = useState(true);
-  const supabase = createBrowserClient();
-
-  const refreshUser = async () => {
-    try {
-      const { data: { user: authUser } } = await supabase.auth.getUser();
-      if (authUser) {
-        setUser({
-          id: authUser.id,
-          email: authUser.email || "",
-          full_name: authUser.user_metadata?.full_name || "",
-          role: authUser.user_metadata?.role || "rep",
-        });
-      } else {
-        setUser(null);
-      }
-    } catch {
-      setUser(null);
-    }
-  };
 
   useEffect(() => {
-    refreshUser().finally(() => setLoading(false));
+    if (status === "loading") return;
 
-    const { data: { subscription } } = supabase.auth.onAuthStateChange(
-      async (_event, session) => {
-        if (session?.user) {
-          setUser({
-            id: session.user.id,
-            email: session.user.email || "",
-            full_name: session.user.user_metadata?.full_name || "",
-            role: session.user.user_metadata?.role || "rep",
-          });
-        } else {
-          setUser(null);
-        }
-      }
-    );
+    if (session?.user) {
+      setUser({
+        id: session.user.id,
+        email: session.user.email || "",
+        full_name: session.user.name || "",
+        role: session.user.role || "rep",
+      });
+    } else {
+      setUser(null);
+    }
+    setLoading(false);
+  }, [session, status]);
 
-    return () => subscription.unsubscribe();
-  }, []);
+  const refreshUser = useCallback(async () => {
+    await update();
+  }, [update]);
 
   const signIn = async (email: string, password: string) => {
-    const { error } = await supabase.auth.signInWithPassword({ email, password });
-    if (error) return { error: error.message };
+    const result = await nextAuthSignIn("credentials", {
+      email,
+      password,
+      redirect: false,
+    });
+
+    if (result?.error) {
+      return { error: "Invalid email or password" };
+    }
+
     await refreshUser();
     return {};
   };
 
   const signUp = async (email: string, password: string, fullName: string) => {
-    const { error } = await supabase.auth.signUp({
-      email,
-      password,
-      options: { data: { full_name: fullName, role: "rep" } },
-    });
-    if (error) return { error: error.message };
-    return {};
+    try {
+      const response = await fetch("/api/auth/register", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ email, password, fullName }),
+      });
+
+      const data = await response.json();
+
+      if (!response.ok) {
+        return { error: data.error || "Registration failed" };
+      }
+
+      return {};
+    } catch {
+      return { error: "Registration failed" };
+    }
   };
 
   const signOut = async () => {
-    await supabase.auth.signOut();
+    await nextAuthSignOut({ redirect: false });
     setUser(null);
   };
 

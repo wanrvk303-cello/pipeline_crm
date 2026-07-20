@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { Inter } from "next/font/google";
 import "./globals.css";
-import { AuthProvider } from "./auth-provider";
+import { Providers } from "./providers";
 import { ToastProvider } from "@/components/shared/toast";
 
 const inter = Inter({
@@ -22,9 +22,9 @@ export default function RootLayout({
   return (
     <html lang="en" className={`${inter.variable} h-full antialiased`}>
       <body className="min-h-full font-sans">
-        <AuthProvider>
+        <Providers>
           <ToastProvider>{children}</ToastProvider>
-        </AuthProvider>
+        </Providers>
       </body>
     </html>
   );
