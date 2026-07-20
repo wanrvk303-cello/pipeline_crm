@@ -104,3 +104,13 @@ export function useKeyboard(
     return () => document.removeEventListener("keydown", handler);
   }, [key, callback, modifiers]);
 }
+
+export function usePrevious<T>(value: T): T | undefined {
+  const ref = useRef<T | undefined>(undefined);
+
+  useEffect(() => {
+    ref.current = value;
+  }, [value]);
+
+  return ref.current;
+}
